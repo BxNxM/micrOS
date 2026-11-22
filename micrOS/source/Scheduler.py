@@ -92,6 +92,11 @@ def __check_wd(wd, wd_now):
         {from}-{to} -> range, example: 0-3 means Monday to Wednesday
     :param wd_now: actual (now) workday
     """
+    if isinstance(wd, int):
+        return wd == wd_now
+    if wd == '*':
+        return True
+
     # Handle WD range syntax
     wd_regex = compile(r"(\d+)-(\d+)")
     match_obj = wd_regex.search(wd)
@@ -104,8 +109,7 @@ def __check_wd(wd, wd_now):
         # Check decremental range: 5-1
         if wd_from > wd_to and wd_now in list(range(wd_from, 7)) + list(range(0, wd_to+1)):
             return True
-    # Handle WD * and exact values
-    return wd in ('*', wd_now)
+    return False
 
 
 def __scheduler_trigger(cron_time_now, crontask, deltasec=2):

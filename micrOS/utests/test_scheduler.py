@@ -1,5 +1,5 @@
 """
-Scheduler.py unit test (single 1-year execution, end-of-run metrics)
+Scheduler.py unit tests (fixed-clock timestamp cases and a 1-year simulation)
 
 Run:
   python3 -m unittest -v utests.test_scheduler
@@ -263,6 +263,83 @@ class Agg:
 # =============================================================================
 # The test
 # =============================================================================
+
+class TestSchedulerTimestamps(unittest.TestCase):
+    def setUp(self):
+        self.scheduler = _load_scheduler_module()
+        self.scheduler.Sun = types.SimpleNamespace(TIME=dict(SUN_TIME))
+        self.commands = []
+        self.errors = []
+        self.scheduler.syslog = self.errors.append
+        self.scheduler.exec_lm_pipe_schedule = self.record_command
+
+    def record_command(self, command):
+        self.commands.append(command)
+        return True
+
+    def configure(self, cron_data):
+        self.scheduler.cfgget = lambda key: cron_data
+        self.scheduler.LAST_CRON_TASKS.clear()
+
+    def assert_tick(self, weekday, hour, minute, second, *expected_commands):
+        # January 1, 2024 was Monday (weekday 0).
+        self.scheduler.localtime = lambda: (2024, 1, weekday + 1, hour, minute,
+                                            second, weekday, weekday + 1)
+        self.commands.clear()
+        self.errors.clear()
+        self.scheduler.scheduler(5)
+        self.assertEqual(self.errors, [])
+        self.assertEqual(self.commands, list(expected_commands))
+
+    def test_exact_weekday_in_either_block_order(self):
+        monday = "0:9:10:0!mon"
+        thursday = "3:16:18:0!thu"
+        for blocks in ((monday, thursday), (thursday, monday)):
+            with self.subTest(blocks=blocks):
+                self.configure(";;".join(blocks))
+                self.assert_tick(3, 16, 18, 0, "thu")
+                self.assert_tick(3, 16, 18, 5)
+
+    def test_exact_weekday_numbering(self):
+        schedule = ";;".join(f"{day}:8:30:0!day{day}" for day in range(7))
+        for day in range(7):
+            with self.subTest(day=day):
+                self.configure(schedule)
+                self.assert_tick(day, 8, 30, 0, f"day{day}")
+
+    def test_weekday_range_across_sunday(self):
+        for day in range(7):
+            with self.subTest(day=day):
+                self.configure("5-1:8:30:0!wrapped")
+                expected = ["wrapped"] if day in (5, 6, 0, 1) else []
+                self.assert_tick(day, 8, 30, 0, *expected)
+
+    def test_wildcard_hour_and_minute(self):
+        self.configure("*:*:15:0!quarter;;*:12:*:0!noon")
+        self.assert_tick(0, 11, 15, 0, "quarter")
+        self.assert_tick(0, 12, 14, 0, "noon")
+        self.assert_tick(0, 12, 15, 0, "quarter", "noon")
+        self.assert_tick(0, 13, 14, 0)
+
+    def test_wildcard_seconds_follow_polling_period(self):
+        self.configure("*:12:0:*!minute;;*:*:*:*!always")
+        for second in range(0, 60, 5):
+            self.assert_tick(0, 12, 0, second, "minute", "always")
+        self.assert_tick(0, 12, 1, 0, "always")
+
+    def test_solar_tags_and_positive_offset(self):
+        self.configure("sunrise!dawn;;sunrise+30!later;;sunset!dusk")
+        self.assert_tick(0, 6, 0, 0, "dawn")
+        self.assert_tick(0, 6, 30, 0, "later")
+        self.assert_tick(0, 18, 0, 0, "dusk")
+
+    def test_fixed_seconds_at_day_boundaries(self):
+        self.configure("*:23:59:59!late;;*:0:0:0!midnight")
+        self.assert_tick(0, 23, 59, 54, "late")
+        self.assert_tick(0, 23, 59, 59)
+        self.assert_tick(1, 0, 0, 4, "midnight")
+        self.assert_tick(1, 0, 0, 9)
+
 
 class TestSchedulerSingleYearMetrics(unittest.TestCase):
 

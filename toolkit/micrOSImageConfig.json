@@ -4,7 +4,7 @@
     "output_directory": "micrOS/micropython",
     "output_filename": "micrOS-{device}-{micropython_version}-{micros_version}.bin",
     "micropython": {
-      "version": "v1.28.0",
+      "version": "v1.29.0",
       "repository": "https://github.com/micropython/micropython.git"
     },
     "esp_idf": {

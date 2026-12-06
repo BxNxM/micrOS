@@ -48,7 +48,8 @@ toolkit/micrOSImageConfig.json
 
 Default builder paths:
 
-- MicroPython checkout: `toolkit/workspace/build/micropython`
+- MicroPython checkout: `toolkit/workspace/build/micropython-<release-tag>`.
+  Changing the pin selects a separate checkout on the next build.
 - ESP-IDF checkout: `toolkit/workspace/build/esp-idf`
 - ESP-IDF tools: `toolkit/workspace/build/esp-idf-tools`
 - temporary manifests and generated board overlays:

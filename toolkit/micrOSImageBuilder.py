@@ -31,7 +31,6 @@ DEFAULT_IMAGE_CONFIG = REPOSITORY_ROOT / "toolkit" / "micrOSImageConfig.json"
 MICROS_FIRMWARE_MARKER = "[micrOS]"
 WORKSPACE_BUILD_DIR = REPOSITORY_ROOT / "toolkit" / "workspace" / "build"
 DEFAULT_BUILD_DIR = WORKSPACE_BUILD_DIR / "micrOSImageBuilder"
-DEFAULT_MICROPYTHON_DIR = WORKSPACE_BUILD_DIR / "micropython"
 DEFAULT_ESP_IDF_DIR = WORKSPACE_BUILD_DIR / "esp-idf"
 DEFAULT_IDF_TOOLS_DIR = WORKSPACE_BUILD_DIR / "esp-idf-tools"
 
@@ -54,6 +53,7 @@ DEFAULT_OUTPUT_DIR = _repository_path(BUILD_SETTINGS["output_directory"])
 MICROPYTHON_REPOSITORY = BUILD_SETTINGS["micropython"]["repository"]
 ESP_IDF_REPOSITORY = BUILD_SETTINGS["esp_idf"]["repository"]
 MICROPYTHON_STABLE_VERSION = BUILD_SETTINGS["micropython"]["version"]
+DEFAULT_MICROPYTHON_DIR = WORKSPACE_BUILD_DIR / "micropython-{}".format(MICROPYTHON_STABLE_VERSION)
 ESP_IDF_VERSION = BUILD_SETTINGS["esp_idf"]["version"]
 OUTPUT_FILENAME_TEMPLATE = BUILD_SETTINGS["output_filename"]
 SUPPORTED_DEVICES = DEFAULT_IMAGE_SETTINGS["supported_devices"]
@@ -598,7 +598,7 @@ def parse_args(argv=None):
         default=str(DEFAULT_MICROPYTHON_DIR),
         help=(
             "MicroPython checkout; cloned automatically when absent "
-            "(default: toolkit/workspace/build/micropython)"
+            "(default: %(default)s)"
         ),
     )
     parser.add_argument(

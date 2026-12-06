@@ -336,8 +336,9 @@ if __name__ == "__main__":
         gateway_rest_api()
 
     if cmd_args.linter:
-        if micrOSlint is not None:
-            sys.exit(micrOSlint.main(verbose=False))
+        if micrOSlint is None:
+            sys.exit("Cannot run micrOS linter. See the import error above.")
+        sys.exit(micrOSlint.main(verbose=False))
 
     if cmd_args.open_webrepl:
         if open_webrepl is not None:

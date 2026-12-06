@@ -1,0 +1,34 @@
+name: micrOS CI
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install toolkit dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/micros-venv"
+          source "$RUNNER_TEMP/micros-venv/bin/activate"
+          python -m pip install -e .
+          echo "VIRTUAL_ENV=$VIRTUAL_ENV" >> "$GITHUB_ENV"
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+
+      - name: Unit tests
+        id: tests
+        run: ./devToolKit.py -ut
+
+      - name: Linter report
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: ./devToolKit.py -lint

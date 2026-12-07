@@ -1,6 +1,6 @@
 name: micrOS CI
 
-on: push
+on: [push, pull_request]
 
 permissions:
   contents: read
@@ -9,11 +9,11 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           submodules: true
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -32,3 +32,54 @@ jobs:
       - name: Linter report
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         run: ./devToolKit.py -lint
+
+      - name: Simulator SystemTest
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        timeout-minutes: 10
+        shell: bash
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          # Provide the simulator hostname and allow its normal HTTP port on this runner.
+          echo '127.0.0.1 __simulator__.local' | sudo tee -a /etc/hosts >/dev/null
+          if (( $(sysctl -n net.ipv4.ip_unprivileged_port_start) > 80 )); then
+            sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
+          fi
+          sim_log="$RUNNER_TEMP/micros-simulator.log"
+          setsid ./devToolKit.py -sim > "$sim_log" 2>&1 &
+          sim_pid=$!
+          cleanup() {
+            status=$?
+            kill -- "-$sim_pid" 2>/dev/null || true
+            wait "$sim_pid" 2>/dev/null || true
+            if (( status != 0 )); then tail -n 100 "$sim_log"; fi
+          }
+          trap cleanup EXIT
+
+          # HTTP starts after the micrOS shell listener.
+          until curl -fs --max-time 2 -o /dev/null http://127.0.0.1/rest; do
+            if ! kill -0 "$sim_pid" 2>/dev/null || (( SECONDS >= 180 )); then
+              echo 'Simulator failed to start its shell and HTTP listeners.'
+              exit 1
+            fi
+            sleep 1
+          done
+          # Run the dashboard app and capture its printed verdict without ANSI colors.
+          report="$RUNNER_TEMP/micros-systemtest.log"
+          python - <<'PY' | sed -u -E $'s/\033\\[[0-9;]*m//g' | tee "$report"
+          from toolkit.socketClient import ConnectionData
+          from toolkit.dashboard_apps.SystemTest import app
+
+          ConnectionData.save_micrOS_device_cache()  # Includes the simulator, skips LAN discovery.
+          app(devfid="__simulator__")
+          PY
+          if grep -qx 'RESULT: OK' "$report"; then exit 0; fi
+
+          # RingLamp is an optional physical peer. Every other check must pass.
+          failures=$(awk '$2 == "NOK" && $3 ~ /^\[i\]/ {print $1}' "$report")
+          if grep -qx 'RESULT: NOK' "$report" && [[ "$failures" == 'intercon:' ]] &&
+             ! getent ahostsv4 RingLamp.local >/dev/null; then
+            echo 'Optional InterCon peer RingLamp.local is unavailable on this runner.'
+            exit 0
+          fi
+          exit 1

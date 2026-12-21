@@ -66,6 +66,9 @@ Examples of higher-memory hardware:
   configurations include 2 MB for general use and 4–8 MB for image processing,
   audio, and larger combinations of GPIO applications.
 - **`esp32s3-octo`**: Uses an eight-bit PSRAM interface for higher throughput.
+- **`esp32_spiram`**: Classic ESP32 with quad PSRAM (WROVER modules, M5Stack
+  M5Paper) using the official MicroPython `ESP32_GENERIC-SPIRAM` image. The
+  classic ESP32 maps up to 4 MB of PSRAM into the MicroPython heap.
 - **`tinypico`**: Compact hardware commonly supplied with 4 MB of PSRAM, at a
   higher price than basic ESP32 boards.
 - **`esp32cam`**: Uses a camera-capable image. Historical project notes describe

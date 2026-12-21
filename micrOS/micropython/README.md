@@ -95,6 +95,14 @@ IO maps, web assets, and config.
 
 - **5/5**⭐️ esp32s3\_spiram\_oct [ESP32\_GENERIC\_S3 - Octal-SPIRAM](https://micropython.org/download/ESP32_GENERIC_S3/) 
 
+- **4/5**⭐️ esp32\_spiram [ESP32\_GENERIC - SPIRAM](https://micropython.org/download/ESP32_GENERIC/) - classic ESP32 with PSRAM (WROVER modules, M5Stack M5Paper)
+
+> Image: `esp32_spiram-20260824-v1.29.0.bin` = official `ESP32_GENERIC-SPIRAM-20260824-v1.29.0.bin` (stock MicroPython, development deployment mode)
+
+> SPIRAM is optional at runtime (`CONFIG_SPIRAM_IGNORE_NOTFOUND`), the classic ESP32 maps max. 4 MB of PSRAM to the heap
+
+> Deploy uses `--flash_size detect`: the filesystem (`vfs`) grows to the end of the real flash (e.g. 16 MB on M5Paper)
+
 - tinypico [UM\_TINYPICO](https://micropython.org/download/UM_TINYPICO/)
 
 - **4/5**⭐️ esp32cam [micropython-camera-driver

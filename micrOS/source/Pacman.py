@@ -169,6 +169,34 @@ def _unpack_from_pacman_json(path:str, packages:tuple, unpacked=None) -> tuple[b
 # Core installer
 # ---------------------------------------------------------------------
 
+def _wdt_feed():
+    """Feed the HA watchdog (30 s): mip install blocks the event loop"""
+    from Tasks import Manager
+    if Manager.WDT is not None:
+        Manager.WDT.feed()
+
+
+def _mip_install(ref, **kwargs):
+    """
+    mip install with a watchdog feed before every file download - mip downloads each
+    package.json url with its own request, large packages take longer than the WDT timeout
+    (stock mip is only wrapped, not modified)
+    """
+    import mip
+    download = getattr(mip, '_download_file', None)
+    if download is not None:
+        def _download(url, dest):
+            _wdt_feed()
+            return download(url, dest)
+        mip._download_file = _download
+    try:
+        _wdt_feed()
+        mipstall(ref, **kwargs)
+    finally:
+        if download is not None:
+            mip._download_file = download
+
+
 def _install_any(ref, target=None):
     """Internal wrapper with consistent error handling and debug output."""
     verdict = f"[mip] Installing: {ref}\n"
@@ -179,8 +207,8 @@ def _install_any(ref, target=None):
             kwargs["version"] = branch
         kwargs["target"] = target or OSPath.LIB
         verdict = f"[mip] Installing: {ref} {kwargs}\n"
-        # MIP Install
-        mipstall(ref, **kwargs)
+        # MIP Install (watchdog safe)
+        _mip_install(ref, **kwargs)
         verdict += f"  ✓ Installed under {kwargs['target']}"
     except Exception as e:
         err = f"  ✗ Failed to install '{ref}': {e}"

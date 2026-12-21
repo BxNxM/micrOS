@@ -1,6 +1,7 @@
 // Loaded on demand by config.js when the Packages menu opens.
 let installedPackageNames = new Set();
 const PACMAN_TIMEOUT_MS = 20000;
+const PACMAN_INSTALL_TIMEOUT_MS = 180000;  // install / upgrade: one download per package file (large packages > 20 s)
 
 // Packages UI: install and inspect
 async function loadPackageCatalog() {
@@ -132,7 +133,7 @@ function renderPackagesSection() {
     }
     setButtonBusy(installBtn, 'Installing...');
     setInlineDetails(installResult, `Install Package (URL or Package ref): ${url}\n\nInstalling...`);
-    restAPI('pacman/install/' + restQuote(url), false, PACMAN_TIMEOUT_MS)
+    restAPI('pacman/install/' + restQuote(url), false, PACMAN_INSTALL_TIMEOUT_MS)
       .then(resp => {
         setInlineDetails(installResult, formatInstallResponse(url, resp));
         refreshPackagesList();
@@ -232,7 +233,8 @@ function normalizePackageList(result) {
 function formatInstallResponse(packageRef, resp) {
   const header = `Install Package (URL or Package ref): ${packageRef}`;
   if (!resp || resp.state !== true) {
-    const result = resp && resp.result !== undefined ? resp.result : 'No response';
+    const result = resp && resp.result !== undefined ? resp.result
+      : 'No response in time - the install may still be running on the device, check the installed packages';
     return `${header}\n\nInstall response (NOK):\n${formatResponseBody(result)}`;
   }
   const result = resp.result !== undefined ? resp.result : resp;
@@ -274,7 +276,7 @@ function updatePackage(packageName, details, button) {
     'pacman/upgrade/' + restQuote(packageName),
     'Update response',
     null,
-    PACMAN_TIMEOUT_MS
+    PACMAN_INSTALL_TIMEOUT_MS
   );
 }
 

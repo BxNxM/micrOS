@@ -5,6 +5,13 @@
       "mpremote_cmd": null,
       "cmd_line_info": "[!HINT!] PRESS [EN] BUTTON TO ENABLE DEVICE ERASE...",
       "url": "https://micropython.org/download/ESP32_GENERIC/"},
+ "esp32_spiram":
+     {"erase": "{esptool_interface} --port {dev} erase-flash",
+      "deploy": "{esptool_interface} --chip esp32 --port {dev} --baud 460800 write_flash --flash_size detect -z 0x1000 {micropython}",
+      "ampy_cmd": "ampy -p {dev} -b 115200 -d 2 {args}",
+      "mpremote_cmd": null,
+      "cmd_line_info": "[!HINT!] ESP32 + SPIRAM (WROVER, M5Paper): PRESS [EN] BUTTON TO ENABLE DEVICE ERASE...",
+      "url": "https://micropython.org/download/ESP32_GENERIC/"},
  "esp32cam":
       {"erase": "{esptool_interface} --port {dev} erase-flash",
        "deploy": "{esptool_interface} --chip esp32 --port {dev} --baud 460800 write_flash -z 0x1000 {micropython}",

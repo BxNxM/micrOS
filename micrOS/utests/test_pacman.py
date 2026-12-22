@@ -65,7 +65,7 @@ class _PacmanStubEnv:
         for path in (self.lib, self.modules, self.web, self.data, self.config):
             path.mkdir()
 
-        for name in ("Auth", "Debug", "Files", "mip", "Pacman", "uos", "urequests"):
+        for name in ("Auth", "Debug", "Files", "mip", "Pacman", "Tasks", "uos", "urequests"):
             self._saved[name] = sys.modules.get(name)
 
         env = self
@@ -154,6 +154,10 @@ class _PacmanStubEnv:
         urequests_mod = types.ModuleType("urequests")
         urequests_mod.get = lambda **_kwargs: (200, {"version": "0.0.2"})
         sys.modules["urequests"] = urequests_mod
+
+        tasks_mod = types.ModuleType("Tasks")
+        tasks_mod.Manager = types.SimpleNamespace(WDT=None)
+        sys.modules["Tasks"] = tasks_mod
 
         _load_core_pacman()
 
